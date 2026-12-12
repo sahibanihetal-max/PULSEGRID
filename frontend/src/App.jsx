@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import Analytics from './components/Analytics'
 
-const API = 'http://127.0.0.1:5000'
+const API = 'https://pulsegrid-1-sr6i.onrender.com'
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem('pulsegrid_token') || '')
