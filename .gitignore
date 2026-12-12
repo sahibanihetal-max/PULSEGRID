@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node modules
+node_modules/
+
+# Local database and uploads
+backend/pulsegrid.db
+backend/uploads/
+
+# Frontend
+frontend/dist/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Editor files
+.vscode/
