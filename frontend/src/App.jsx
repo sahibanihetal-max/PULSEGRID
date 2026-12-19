@@ -1,15 +1,43 @@
 
 import { useEffect, useState } from 'react'
 import './App.css'
+
 import Analytics from './components/Analytics'
+import LostFound from './components/LostFound'
+import CampusEvents from './components/CampusEvents'
+import ResourceBooking from './components/ResourceBooking'
+import StudentSuggestions from './components/StudentSuggestions'
+import GreenCampus from './components/GreenCampus'
+import CampusMap from './components/CampusMap'
+import QRReporting from './components/QRReporting'
+import AICampusAssistant from './components/AICampusAssistant.jsx'
+import PredictiveMaintenance from './components/PredictiveMaintenance'
+import HelpSupport from './components/HelpSupport'
 
 const API = 'https://pulsegrid-1-sr6i.onrender.com'
 
+const categories = [
+  'Wi-Fi / Internet',
+  'Electricity',
+  'Water Supply',
+  'Classroom',
+  'Cleanliness',
+  'Hostel',
+  'Library',
+  'Computer Lab',
+  'Other'
+]
+
 function App() {
-  const [token, setToken] = useState(localStorage.getItem('pulsegrid_token') || '')
+  const [token, setToken] = useState(
+    localStorage.getItem('pulsegrid_token') || ''
+  )
+
   const [user, setUser] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('pulsegrid_user') || 'null')
+      return JSON.parse(
+        localStorage.getItem('pulsegrid_user') || 'null'
+      )
     } catch {
       return null
     }
@@ -26,6 +54,7 @@ function App() {
   const [staffMembers, setStaffMembers] = useState([])
   const [workload, setWorkload] = useState([])
   const [feedbackList, setFeedbackList] = useState([])
+
   const [dashboard, setDashboard] = useState({
     total: 0,
     pending: 0,
@@ -74,7 +103,10 @@ function App() {
     new_password: ''
   })
 
-  const [selectedFeedbackComplaint, setSelectedFeedbackComplaint] = useState(null)
+  const [selectedFeedbackComplaint, setSelectedFeedbackComplaint] =
+    useState(null)
+
+  // API HELPER
 
   async function api(path, options = {}) {
     const headers = {
@@ -94,14 +126,17 @@ function App() {
       headers
     })
 
-    const contentType = response.headers.get('content-type') || ''
+    const contentType =
+      response.headers.get('content-type') || ''
 
     const data = contentType.includes('application/json')
       ? await response.json()
       : null
 
     if (!response.ok) {
-      throw new Error(data?.message || 'Something went wrong')
+      throw new Error(
+        data?.message || 'Something went wrong'
+      )
     }
 
     return data
@@ -117,9 +152,12 @@ function App() {
     setMessage('')
   }
 
+  // AUTHENTICATION
+
   function logout() {
     localStorage.removeItem('pulsegrid_token')
     localStorage.removeItem('pulsegrid_user')
+
     setToken('')
     setUser(null)
     setComplaints([])
@@ -132,21 +170,35 @@ function App() {
     try {
       const response = await fetch(`${API}/api/status`)
       const data = await response.json()
-      setBackend(data.backend || data.status || 'Connected')
+
+      setBackend(
+        data.backend || data.status || 'Connected'
+      )
     } catch {
       setBackend('Disconnected')
     }
   }
 
+  // DATA LOADING
+
   async function loadComplaints() {
     const params = new URLSearchParams()
 
     if (search.trim()) params.set('q', search)
-    if (filterStatus !== 'All') params.set('status', filterStatus)
-    if (filterPriority !== 'All') params.set('priority', filterPriority)
-    if (filterCategory !== 'All') params.set('category', filterCategory)
+    if (filterStatus !== 'All') {
+      params.set('status', filterStatus)
+    }
+    if (filterPriority !== 'All') {
+      params.set('priority', filterPriority)
+    }
+    if (filterCategory !== 'All') {
+      params.set('category', filterCategory)
+    }
 
-    const data = await api(`/api/complaints?${params.toString()}`)
+    const data = await api(
+      `/api/complaints?${params.toString()}`
+    )
+
     setComplaints(data)
   }
 
@@ -170,7 +222,10 @@ function App() {
   }
 
   async function loadFeedback() {
-    if (user?.role === 'Admin' || user?.role === 'Student') {
+    if (
+      user?.role === 'Admin' ||
+      user?.role === 'Student'
+    ) {
       const data = await api('/api/feedback')
       setFeedbackList(data)
     }
@@ -197,14 +252,17 @@ function App() {
   useEffect(() => {
     if (token && user) {
       refreshData()
+    
     }
   }, [token, user])
 
   useEffect(() => {
     if (token && user) {
-      loadComplaints().catch(err => showError(err.message))
+      loadComplaints()
     }
   }, [search, filterStatus, filterPriority, filterCategory])
+
+  // LOGIN AND REGISTER
 
   async function handleAuth(event) {
     event.preventDefault()
@@ -212,28 +270,38 @@ function App() {
     setError('')
     setMessage('')
 
-    let endpoint = '/api/auth/login'
-
-    if (authMode === 'register') {
-      endpoint = '/api/auth/register'
-    } else if (authMode === 'setup') {
-      endpoint = '/api/auth/setup-admin'
-    }
-
     try {
+      const endpoint =
+        authMode === 'login'
+          ? '/api/auth/login'
+          : '/api/auth/register'
+
+      const payload =
+        authMode === 'login'
+          ? {
+              email: authForm.email,
+              password: authForm.password
+            }
+          : authForm
+
       const data = await api(endpoint, {
         method: 'POST',
-        body: JSON.stringify(authForm)
+        body: JSON.stringify(payload)
       })
 
-      localStorage.setItem('pulsegrid_token', data.token)
-      localStorage.setItem('pulsegrid_user', JSON.stringify(data.user))
+      const newToken = data.token
+      const newUser = data.user
 
-      setToken(data.token)
-      setUser(data.user)
+      localStorage.setItem('pulsegrid_token', newToken)
+      localStorage.setItem(
+        'pulsegrid_user',
+        JSON.stringify(newUser)
+      )
+
+      setToken(newToken)
+      setUser(newUser)
       setActivePage('Overview')
-      setAuthForm({ name: '', email: '', password: '' })
-      showMessage(data.message)
+      showMessage('Welcome to PULSEGRID!')
     } catch (err) {
       showError(err.message)
     } finally {
@@ -241,24 +309,32 @@ function App() {
     }
   }
 
-  async function handleComplaintSubmit(event) {
+  // COMPLAINT SUBMISSION
+
+  async function submitComplaint(event) {
     event.preventDefault()
     setLoading(true)
 
-    const formData = new FormData()
-
-    formData.append('title', complaintForm.title)
-    formData.append('category', complaintForm.category)
-    formData.append('location', complaintForm.location)
-    formData.append('description', complaintForm.description)
-    formData.append('priority', complaintForm.priority)
-
-    if (complaintForm.attachment) {
-      formData.append('attachment', complaintForm.attachment)
-    }
-
     try {
-      const data = await api('/api/complaints', {
+      const formData = new FormData()
+
+      formData.append('title', complaintForm.title)
+      formData.append('category', complaintForm.category)
+      formData.append('location', complaintForm.location)
+      formData.append(
+        'description',
+        complaintForm.description
+      )
+      formData.append('priority', complaintForm.priority)
+
+      if (complaintForm.attachment) {
+        formData.append(
+          'attachment',
+          complaintForm.attachment
+        )
+      }
+
+      await api('/api/complaints', {
         method: 'POST',
         body: formData
       })
@@ -272,9 +348,9 @@ function App() {
         attachment: null
       })
 
-      showMessage(data.message)
-      await refreshData()
+      showMessage('Complaint submitted successfully!')
       setActivePage('My Complaints')
+      await refreshData()
     } catch (err) {
       showError(err.message)
     } finally {
@@ -282,12 +358,30 @@ function App() {
     }
   }
 
-  async function handleStaffSubmit(event) {
+  // COMPLAINT STATUS UPDATE
+
+  async function updateComplaintStatus(id, status) {
+    try {
+      await api(`/api/complaints/${id}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({ status })
+      })
+
+      showMessage('Complaint status updated!')
+      await refreshData()
+    } catch (err) {
+      showError(err.message)
+    }
+  }
+
+  // STAFF MANAGEMENT
+
+  async function addStaff(event) {
     event.preventDefault()
     setLoading(true)
 
     try {
-      const data = await api('/api/staff', {
+      await api('/api/staff', {
         method: 'POST',
         body: JSON.stringify(staffForm)
       })
@@ -299,9 +393,8 @@ function App() {
         department: ''
       })
 
-      showMessage(data.message)
+      showMessage('Staff member added successfully!')
       await loadStaff()
-      await loadWorkload()
     } catch (err) {
       showError(err.message)
     } finally {
@@ -309,85 +402,90 @@ function App() {
     }
   }
 
-  async function updateComplaint(id, updates) {
+  async function deleteStaff(id) {
+    if (!window.confirm('Delete this staff member?')) {
+      return
+    }
+
     try {
-      const data = await api(`/api/complaints/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(updates)
+      await api(`/api/staff/${id}`, {
+        method: 'DELETE'
       })
 
-      showMessage(data.message)
-      await refreshData()
+      showMessage('Staff member deleted!')
+      await loadStaff()
     } catch (err) {
       showError(err.message)
     }
   }
 
-  async function assignComplaint(id, staffId) {
-    await updateComplaint(id, {
-      assigned_to: staffId ? Number(staffId) : null
-    })
-  }
-
-  async function updateComplaintStatus(id, status) {
-    await updateComplaint(id, { status })
-  }
-
-  async function updatePriority(id, priority) {
-    await updateComplaint(id, { priority })
-  }
-
-  async function loadHistory(id) {
-    try {
-      const data = await api(`/api/complaints/${id}/history`)
-      setHistory(data)
-      setHistoryComplaint(id)
-    } catch (err) {
-      showError(err.message)
-    }
-  }
+  // FEEDBACK
 
   async function submitFeedback(event) {
     event.preventDefault()
-
-    if (!selectedFeedbackComplaint) return
+    setLoading(true)
 
     try {
-      const data = await api(
-        `/api/complaints/${selectedFeedbackComplaint}/feedback`,
-        {
-          method: 'POST',
-          body: JSON.stringify(feedbackForm)
-        }
-      )
+      await api('/api/feedback', {
+        method: 'POST',
+        body: JSON.stringify(feedbackForm)
+      })
 
-      showMessage(data.message)
-      setFeedbackForm({ rating: 5, comment: '' })
-      setSelectedFeedbackComplaint(null)
-      await refreshData()
+      setFeedbackForm({
+        rating: 5,
+        comment: ''
+      })
+
+      showMessage('Thank you for your feedback!')
+      await loadFeedback()
     } catch (err) {
       showError(err.message)
+    } finally {
+      setLoading(false)
     }
   }
 
+  // PASSWORD CHANGE
+
   async function changePassword(event) {
     event.preventDefault()
+    setLoading(true)
 
     try {
-      const data = await api('/api/auth/change-password', {
-        method: 'PUT',
+      await api('/api/auth/change-password', {
+        method: 'POST',
         body: JSON.stringify(passwordForm)
       })
 
-      showMessage(data.message)
       setPasswordForm({
         old_password: '',
         new_password: ''
       })
+
+      showMessage('Password changed successfully!')
+    } catch (err) {
+      showError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // COMPLAINT HISTORY
+
+  async function viewHistory(complaint) {
+    try {
+      const data = await api(
+        `/api/complaints/${complaint.id}/history`
+      )
+
+      setHistory(data)
+      setHistoryComplaint(complaint)
     } catch (err) {
       showError(err.message)
     }
   }
+
+  // ATTACHMENT VIEW
 
   async function viewAttachment(id) {
     try {
@@ -401,368 +499,545 @@ function App() {
       )
 
       if (!response.ok) {
-        throw new Error('Unable to open attachment')
+        throw new Error('Attachment could not be opened')
       }
 
       const blob = await response.blob()
       const url = URL.createObjectURL(blob)
-      window.open(url, '_blank', 'noopener,noreferrer')
+
+      window.open(url, '_blank')
     } catch (err) {
       showError(err.message)
     }
   }
 
-  const categories = [
-    'Wi-Fi / Internet',
-    'Electricity',
-    'Water Supply',
-    'Classroom',
-    'Cleanliness',
-    'Hostel',
-    'Library',
-    'Computer Lab',
-    'Other'
-  ]
+  // NAVIGATION MENU
 
-  const menuItems = user?.role === 'Admin'
-    ? ['Overview', 'Report an Issue', 'My Complaints', 'Staff Management', 'Analytics', 'Feedback', 'Settings']
-    : user?.role === 'Staff'
-      ? ['Overview', 'My Complaints', 'Analytics', 'Settings']
-      : ['Overview', 'Report an Issue', 'My Complaints', 'Feedback', 'Settings']
+  const menuItems = {
+    Admin: [
+      { name: 'Overview', icon: '▦' },
+      { name: 'Report an Issue', icon: '＋' },
+      { name: 'My Complaints', icon: '▤' },
+      { name: 'Staff Management', icon: '♙' },
+      { name: 'Analytics', icon: '▥' },
+      { name: 'Feedback', icon: '☆' },
+      { name: 'Lost & Found', icon: '⌕' },
+      { name: 'Campus Events', icon: '▣' },
+      { name: 'Resource Booking', icon: '▦' },
+      { name: 'Student Suggestions', icon: '✧' },
+      { name: 'Green Campus', icon: '♧' },
+      { name: 'Campus Map', icon: '⌖' },
+      { name: 'QR Reporting', icon: '▦' },
+      { name: 'AI Assistant', icon: '✦' },
+      { name: 'Predictive Maintenance', icon: '⌁' },
+      { name: 'Help & Support', icon: '?' },
+      { name: 'Settings', icon: '⚙' }
+    ],
 
-  function ComplaintCard({ item }) {
-    const hasFeedback = item.feedback_rating !== null && item.feedback_rating !== undefined
+    Staff: [
+      { name: 'Overview', icon: '▦' },
+      { name: 'My Complaints', icon: '▤' },
+      { name: 'Analytics', icon: '▥' },
+      { name: 'Campus Events', icon: '▣' },
+      { name: 'Green Campus', icon: '♧' },
+      { name: 'Campus Map', icon: '⌖' },
+      { name: 'Predictive Maintenance', icon: '⌁' },
+      { name: 'Help & Support', icon: '?' },
+      { name: 'Settings', icon: '⚙' }
+    ],
 
-    return (
-      <div className="complaint-item">
-        <div className="complaint-heading">
-          <h3>#{item.id} - {item.title}</h3>
-          <span className={`priority-badge ${(item.priority || 'Medium').toLowerCase()}`}>
-            {item.priority || 'Medium'}
-          </span>
-        </div>
-
-        <p><strong>Category:</strong> {item.category}</p>
-        <p><strong>Location:</strong> {item.location}</p>
-        <p><strong>Description:</strong> {item.description}</p>
-        <p><strong>Status:</strong> {item.status}</p>
-        <p><strong>Reported by:</strong> {item.student_name || 'Student'}</p>
-        <p><strong>Assigned Staff:</strong> {item.assigned_staff_name || 'Not assigned'}</p>
-        <p><strong>Created:</strong> {item.created_at}</p>
-
-        {item.attachment_name && (
-          <button className="secondary-btn" onClick={() => viewAttachment(item.id)}>
-            View Attachment
-          </button>
-        )}
-
-        <button className="secondary-btn" onClick={() => loadHistory(item.id)}>
-          View Status History
-        </button>
-
-        {(user.role === 'Admin' || user.role === 'Staff') && (
-          <div className="management-controls">
-            <label>
-              Update Status
-              <select
-                value={item.status}
-                onChange={e => updateComplaintStatus(item.id, e.target.value)}
-              >
-                <option>Pending</option>
-                <option>In Progress</option>
-                <option>Resolved</option>
-              </select>
-            </label>
-
-            <label>
-              Update Priority
-              <select
-                value={item.priority || 'Medium'}
-                onChange={e => updatePriority(item.id, e.target.value)}
-              >
-                <option>Low</option>
-                <option>Medium</option>
-                <option>High</option>
-                <option>Critical</option>
-              </select>
-            </label>
-
-            {user.role === 'Admin' && (
-              <label>
-                Assign Staff
-                <select
-                  value={item.assigned_to || ''}
-                  onChange={e => assignComplaint(item.id, e.target.value)}
-                >
-                  <option value="">Unassigned</option>
-                  {staffMembers.map(staff => (
-                    <option key={staff.id} value={staff.id}>
-                      {staff.name} - {staff.department}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </div>
-        )}
-
-        {user.role === 'Student' && item.status === 'Resolved' && !hasFeedback && (
-          <button
-            className="submit-btn"
-            onClick={() => setSelectedFeedbackComplaint(item.id)}
-          >
-            Give Feedback
-          </button>
-        )}
-
-        {hasFeedback && (
-          <p><strong>Feedback Rating:</strong> {item.feedback_rating}/5</p>
-        )}
-      </div>
-    )
+    Student: [
+      { name: 'Overview', icon: '▦' },
+      { name: 'Report an Issue', icon: '＋' },
+      { name: 'My Complaints', icon: '▤' },
+      { name: 'Feedback', icon: '☆' },
+      { name: 'Lost & Found', icon: '⌕' },
+      { name: 'Campus Events', icon: '▣' },
+      { name: 'Resource Booking', icon: '▦' },
+      { name: 'Student Suggestions', icon: '✧' },
+      { name: 'Green Campus', icon: '♧' },
+      { name: 'Campus Map', icon: '⌖' },
+      { name: 'QR Reporting', icon: '▦' },
+      { name: 'AI Assistant', icon: '✦' },
+      { name: 'Help & Support', icon: '?' },
+      { name: 'Settings', icon: '⚙' }
+    ]
   }
+
+  const currentMenu =
+    menuItems[user?.role] || menuItems.Student
+
+  function navigateTo(page) {
+    setActivePage(page)
+    setMessage('')
+    setError('')
+  }
+
+  // AUTHENTICATION SCREEN
 
   if (!token || !user) {
     return (
       <div className="auth-page">
         <div className="auth-card">
-          <h1 className="logo">PULSEGRID</h1>
-          <p className="sidebar-subtitle">Intelligent Campus Operations Platform</p>
+          <div className="auth-logo">P</div>
 
-          <h2>
-            {authMode === 'login'
-              ? 'Welcome Back'
-              : authMode === 'register'
-                ? 'Create Student Account'
-                : 'First-time Admin Setup'}
-          </h2>
+          <h1>PULSEGRID</h1>
+          <p>Intelligent Campus Operations Platform</p>
+
+          <div className="auth-tabs">
+            <button
+              className={authMode === 'login' ? 'active' : ''}
+              onClick={() => setAuthMode('login')}
+            >
+              Login
+            </button>
+
+            <button
+              className={authMode === 'register' ? 'active' : ''}
+              onClick={() => setAuthMode('register')}
+            >
+              Register
+            </button>
+          </div>
 
           <form onSubmit={handleAuth}>
-            {authMode !== 'login' && (
-              <>
+            {authMode === 'register' && (
+              <div className="form-group">
                 <label>Full Name</label>
                 <input
-                  required
-                  value={authForm.name}
-                  onChange={e => setAuthForm({ ...authForm, name: e.target.value })}
+                  type="text"
                   placeholder="Enter your name"
+                  value={authForm.name}
+                  onChange={(e) =>
+                    setAuthForm({
+                      ...authForm,
+                      name: e.target.value
+                    })
+                  }
+                  required
                 />
-              </>
+              </div>
             )}
 
-            <label>Email Address</label>
-            <input
-              required
-              type="email"
-              value={authForm.email}
-              onChange={e => setAuthForm({ ...authForm, email: e.target.value })}
-              placeholder="Enter email address"
-            />
+            <div className="form-group">
+              <label>Email Address</label>
+              <input
+                type="email"
+                placeholder="Enter your email"
+                value={authForm.email}
+                onChange={(e) =>
+                  setAuthForm({
+                    ...authForm,
+                    email: e.target.value
+                  })
+                }
+                required
+              />
+            </div>
 
-            <label>Password</label>
-            <input
-              required
-              type="password"
-              value={authForm.password}
-              onChange={e => setAuthForm({ ...authForm, password: e.target.value })}
-              placeholder="Enter password"
-            />
+            <div className="form-group">
+              <label>Password</label>
+              <input
+                type="password"
+                placeholder="Enter your password"
+                value={authForm.password}
+                onChange={(e) =>
+                  setAuthForm({
+                    ...authForm,
+                    password: e.target.value
+                  })
+                }
+                required
+              />
+            </div>
 
-            <button className="submit-btn" disabled={loading}>
-              {loading ? 'Please wait...' : authMode === 'login' ? 'Login' : 'Continue'}
+            {error && <div className="alert error">{error}</div>}
+
+            {message && (
+              <div className="alert success">{message}</div>
+            )}
+
+            <button
+              type="submit"
+              className="primary-btn"
+              disabled={loading}
+            >
+              {loading
+                ? 'Please wait...'
+                : authMode === 'login'
+                  ? 'Login to PULSEGRID'
+                  : 'Create Account'}
             </button>
           </form>
 
-          {message && <p className="success-message">{message}</p>}
-          {error && <p className="error-message">{error}</p>}
-
-          <div className="auth-tabs">
-            <button onClick={() => setAuthMode('login')}>Login</button>
-            <button onClick={() => setAuthMode('register')}>Student Register</button>
+          <div className="auth-footer">
+            Secure Campus Management System
           </div>
-
-          <button className="text-button" onClick={() => setAuthMode('setup')}>
-            First-time Admin Setup
-          </button>
         </div>
       </div>
     )
   }
 
-  return (
-    <div className="app">
-      <aside className="sidebar">
-        <h1 className="logo">PULSEGRID</h1>
-        <p className="sidebar-subtitle">Campus Operations Platform</p>
+  // MAIN APPLICATION LAYOUT
 
-        <div className="profile-card">
-          <strong>{user.name}</strong>
-          <span>{user.role}</span>
-          <small>{user.email}</small>
+  return (
+    <div className="app-shell">
+
+      {/* SIDEBAR */}
+
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <div className="brand-icon">P</div>
+
+          <div>
+            <h2>PULSEGRID</h2>
+            <span>Campus Operations</span>
+          </div>
         </div>
 
-        <nav>
-          {menuItems.map(item => (
+        <div className="sidebar-section-title">
+          MAIN MENU
+        </div>
+
+        <nav className="sidebar-menu">
+          {currentMenu.map((item) => (
             <button
-              key={item}
-              className={`nav-item ${activePage === item ? 'active' : ''}`}
-              onClick={() => {
-                setActivePage(item)
-                setMessage('')
-                setError('')
-              }}
+              key={item.name}
+              className={
+                activePage === item.name
+                  ? 'sidebar-link active'
+                  : 'sidebar-link'
+              }
+              onClick={() => navigateTo(item.name)}
             >
-              {item}
+              <span className="menu-icon">{item.icon}</span>
+              <span>{item.name}</span>
             </button>
           ))}
         </nav>
 
         <div className="sidebar-bottom">
-          <p>System Status: {backend}</p>
-          <button className="logout-btn" onClick={logout}>Logout</button>
+          <div className="sidebar-user">
+            <div className="user-avatar">
+              {(user.name || 'U').charAt(0).toUpperCase()}
+            </div>
+
+            <div className="user-info">
+              <strong>{user.name || 'User'}</strong>
+              <span>{user.role || 'Student'}</span>
+            </div>
+          </div>
+
+          <button
+            className="logout-btn"
+            onClick={logout}
+          >
+            ↪ Logout
+          </button>
         </div>
       </aside>
 
-      <main className="main-content">
+      {/* MAIN CONTENT AREA */}
+
+      <main className="main-area">
+
         <header className="topbar">
-          <strong>{activePage}</strong>
-          <span>{user.name} | {user.role}</span>
+          <div>
+            <h2>{activePage}</h2>
+            <p>Welcome back, {user.name || 'User'}!</p>
+          </div>
+
+          <div className="topbar-right">
+            <div className="system-status">
+              <span className={
+                backend === 'Disconnected'
+                  ? 'status-dot offline'
+                  : 'status-dot'
+              }></span>
+
+              {backend === 'Disconnected'
+                ? 'Backend Disconnected'
+                : 'System Connected'}
+            </div>
+
+            <div className="topbar-avatar">
+              {(user.name || 'U').charAt(0).toUpperCase()}
+            </div>
+          </div>
         </header>
 
-        <div className="page-content">
-          {message && <p className="success-message">{message}</p>}
-          {error && <p className="error-message">{error}</p>}
-
-          {activePage === 'Overview' && (
-            <>
-              <h1>Welcome, {user.name}</h1>
-              <p className="description">
-                Welcome to PULSEGRID. Manage your campus operations here.
-              </p>
-
-              <div className="cards">
-                <div className="card">
-                  <h3>Total Complaints</h3>
-                  <p>{dashboard.total}</p>
-                </div>
-                <div className="card">
-                  <h3>Pending</h3>
-                  <p>{dashboard.pending}</p>
-                </div>
-                <div className="card">
-                  <h3>In Progress</h3>
-                  <p>{dashboard.in_progress}</p>
-                </div>
-                <div className="card">
-                  <h3>Resolved</h3>
-                  <p>{dashboard.resolved}</p>
-                </div>
-                <div className="card">
-                  <h3>Critical</h3>
-                  <p>{dashboard.critical}</p>
-                </div>
-              </div>
-
-              <div className="section">
-                <h2>Recent Complaints</h2>
-                {complaints.slice(0, 3).length === 0
-                  ? <p>No complaints available yet.</p>
-                  : complaints.slice(0, 3).map(item => (
-                    <ComplaintCard key={item.id} item={item} />
-                  ))}
-              </div>
-            </>
+        <section className="page-content">
+          {message && (
+            <div className="alert success">
+              {message}
+            </div>
           )}
 
+          {error && (
+            <div className="alert error">
+              {error}
+            </div>
+          )}
+
+          {/* OVERVIEW PAGE */}
+
+          {activePage === 'Overview' && (
+            <div className="dashboard-page">
+              <div className="welcome-banner">
+                <div>
+                  <h1>Campus Overview</h1>
+                  <p>
+                    Monitor campus activities and manage operations
+                    from one place.
+                  </p>
+                </div>
+                <div className="welcome-icon">🏫</div>
+              </div>
+
+              <div className="stat-grid">
+                <div className="stat-card">
+                  <span>Total Complaints</span>
+                  <h2>{dashboard.total || 0}</h2>
+                  <small>All reported issues</small>
+                </div>
+
+                <div className="stat-card">
+                  <span>Pending</span>
+                  <h2>{dashboard.pending || 0}</h2>
+                  <small>Awaiting action</small>
+                </div>
+
+                <div className="stat-card">
+                  <span>In Progress</span>
+                  <h2>{dashboard.in_progress || 0}</h2>
+                  <small>Currently being handled</small>
+                </div>
+
+                <div className="stat-card">
+                  <span>Resolved</span>
+                  <h2>{dashboard.resolved || 0}</h2>
+                  <small>Successfully completed</small>
+                </div>
+
+                <div className="stat-card">
+                  <span>Critical Issues</span>
+                  <h2>{dashboard.critical || 0}</h2>
+                  <small>High priority complaints</small>
+                </div>
+              </div>
+
+              <div className="content-card">
+                <div className="section-heading">
+                  <div>
+                    <h2>Recent Complaints</h2>
+                    <p>Latest campus issues reported</p>
+                  </div>
+
+                  <button
+                    className="secondary-btn"
+                    onClick={() => navigateTo('My Complaints')}
+                  >
+                    View All
+                  </button>
+                </div>
+
+                {complaints.length === 0 ? (
+                  <div className="empty-state">
+                    <div>📋</div>
+                    <h3>No complaints available</h3>
+                    <p>New complaints will appear here.</p>
+                  </div>
+                ) : (
+                  <div className="complaint-list">
+                    {complaints.slice(0, 5).map((item) => (
+                      <div
+                        className="complaint-row"
+                        key={item.id}
+                      >
+                        <div>
+                          <strong>{item.title}</strong>
+                          <p>
+                            {item.category} • {item.location}
+                          </p>
+                        </div>
+
+                        <span className="status-badge">
+                          {item.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* REPORT AN ISSUE PAGE */}
+
           {activePage === 'Report an Issue' && (
-            <section className="section">
-              <h1>Report an Issue</h1>
-              <p className="description">Submit a campus complaint.</p>
+            <div className="content-card">
+              <div className="section-heading">
+                <div>
+                  <h2>Report a Campus Issue</h2>
+                  <p>
+                    Submit an issue so the responsible team can review it.
+                  </p>
+                </div>
+              </div>
 
-              <form className="complaint-form" onSubmit={handleComplaintSubmit}>
-                <label>Complaint Title</label>
-                <input
-                  required
-                  value={complaintForm.title}
-                  onChange={e => setComplaintForm({ ...complaintForm, title: e.target.value })}
-                  placeholder="Enter complaint title"
-                />
+              <form onSubmit={submitComplaint}>
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label>Issue Title</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Wi-Fi not working"
+                      value={complaintForm.title}
+                      onChange={(e) =>
+                        setComplaintForm({
+                          ...complaintForm,
+                          title: e.target.value
+                        })
+                      }
+                      required
+                    />
+                  </div>
 
-                <label>Category</label>
-                <select
-                  value={complaintForm.category}
-                  onChange={e => setComplaintForm({ ...complaintForm, category: e.target.value })}
+                  <div className="form-group">
+                    <label>Category</label>
+                    <select
+                      value={complaintForm.category}
+                      onChange={(e) =>
+                        setComplaintForm({
+                          ...complaintForm,
+                          category: e.target.value
+                        })
+                      }
+                    >
+                      {categories.map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label>Location</label>
+                    <input
+                      type="text"
+                      placeholder="Enter campus location"
+                      value={complaintForm.location}
+                      onChange={(e) =>
+                        setComplaintForm({
+                          ...complaintForm,
+                          location: e.target.value
+                        })
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Priority</label>
+                    <select
+                      value={complaintForm.priority}
+                      onChange={(e) =>
+                        setComplaintForm({
+                          ...complaintForm,
+                          priority: e.target.value
+                        })
+                      }
+                    >
+                      <option>Low</option>
+                      <option>Medium</option>
+                      <option>High</option>
+                      <option>Critical</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group full-width">
+                    <label>Description</label>
+                    <textarea
+                      rows="5"
+                      placeholder="Describe the issue in detail..."
+                      value={complaintForm.description}
+                      onChange={(e) =>
+                        setComplaintForm({
+                          ...complaintForm,
+                          description: e.target.value
+                        })
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group full-width">
+                    <label>Attachment (optional)</label>
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={(e) =>
+                        setComplaintForm({
+                          ...complaintForm,
+                          attachment: e.target.files?.[0] || null
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <button
+                  className="primary-btn"
+                  type="submit"
+                  disabled={loading}
                 >
-                  {categories.map(category => (
-                    <option key={category}>{category}</option>
-                  ))}
-                </select>
-
-                <label>Location</label>
-                <input
-                  required
-                  value={complaintForm.location}
-                  onChange={e => setComplaintForm({ ...complaintForm, location: e.target.value })}
-                  placeholder="Enter campus location"
-                />
-
-                <label>Description</label>
-                <textarea
-                  required
-                  rows="5"
-                  value={complaintForm.description}
-                  onChange={e => setComplaintForm({ ...complaintForm, description: e.target.value })}
-                  placeholder="Describe the issue"
-                />
-
-                <label>Priority</label>
-                <select
-                  value={complaintForm.priority}
-                  onChange={e => setComplaintForm({ ...complaintForm, priority: e.target.value })}
-                >
-                  <option>Low</option>
-                  <option>Medium</option>
-                  <option>High</option>
-                  <option>Critical</option>
-                </select>
-
-                <label>Attachment (Optional)</label>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  onChange={e => setComplaintForm({
-                    ...complaintForm,
-                    attachment: e.target.files?.[0] || null
-                  })}
-                />
-
-                <button className="submit-btn" disabled={loading}>
                   {loading ? 'Submitting...' : 'Submit Complaint'}
                 </button>
               </form>
-            </section>
+            </div>
           )}
 
-          {activePage === 'My Complaints' && (
-            <section>
-              <h1>Manage Complaints</h1>
-              <p className="description">View and manage campus complaints.</p>
+          {/* MY COMPLAINTS PAGE */}
 
-              <div className="filter-panel">
+          {activePage === 'My Complaints' && (
+            <div className="content-card">
+              <div className="section-heading">
+                <div>
+                  <h2>Complaint Management</h2>
+                  <p>Search and track campus complaints.</p>
+                </div>
+
+                <button
+                  className="primary-btn"
+                  onClick={() => navigateTo('Report an Issue')}
+                >
+                  + Report Issue
+                </button>
+              </div>
+
+              <div className="filter-bar">
                 <input
+                  type="search"
                   placeholder="Search complaints..."
                   value={search}
-                  onChange={e => setSearch(e.target.value)}
+                  onChange={(e) => setSearch(e.target.value)}
                 />
 
-                <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value)}
+                >
                   <option>All</option>
                   <option>Pending</option>
                   <option>In Progress</option>
                   <option>Resolved</option>
                 </select>
 
-                <select value={filterPriority} onChange={e => setFilterPriority(e.target.value)}>
+                <select
+                  value={filterPriority}
+                  onChange={(e) => setFilterPriority(e.target.value)}
+                >
                   <option>All</option>
                   <option>Low</option>
                   <option>Medium</option>
@@ -770,231 +1045,487 @@ function App() {
                   <option>Critical</option>
                 </select>
 
-                <select value={filterCategory} onChange={e => setFilterCategory(e.target.value)}>
+                <select
+                  value={filterCategory}
+                  onChange={(e) => setFilterCategory(e.target.value)}
+                >
                   <option>All</option>
-                  {categories.map(category => (
+                  {categories.map((category) => (
                     <option key={category}>{category}</option>
                   ))}
                 </select>
               </div>
 
-              {complaints.length === 0
-                ? <div className="section"><p>No complaints found.</p></div>
-                : complaints.map(item => (
-                  <ComplaintCard key={item.id} item={item} />
-                ))}
-            </section>
+              {complaints.length === 0 ? (
+                <div className="empty-state">
+                  <div>📭</div>
+                  <h3>No complaints found</h3>
+                  <p>Try changing your filters or report a new issue.</p>
+                </div>
+              ) : (
+                <div className="complaint-list">
+                  {complaints.map((item) => (
+                    <div
+                      className="complaint-card"
+                      key={item.id}
+                    >
+                      <div className="complaint-card-top">
+                        <div>
+                          <h3>{item.title}</h3>
+                          <p>
+                            {item.category} • {item.location}
+                          </p>
+                        </div>
+
+                        <span className="status-badge">
+                          {item.status}
+                        </span>
+                      </div>
+
+                      <p>{item.description}</p>
+
+                      <div className="complaint-meta">
+                        <span>
+                          Priority: {item.priority || 'Medium'}
+                        </span>
+
+                        <span>
+                          Complaint ID: {item.id}
+                        </span>
+                      </div>
+
+                      <div className="complaint-actions">
+                        <button
+                          className="secondary-btn"
+                          onClick={() => viewHistory(item)}
+                        >
+                          View History
+                        </button>
+
+                        {item.attachment && (
+                          <button
+                            className="secondary-btn"
+                            onClick={() => viewAttachment(item.id)}
+                          >
+                            View Attachment
+                          </button>
+                        )}
+
+                        {user.role === 'Admin' && (
+                          <select
+                            value={item.status || 'Pending'}
+                            onChange={(e) =>
+                              updateComplaintStatus(
+                                item.id,
+                                e.target.value
+                              )
+                            }
+                          >
+                            <option>Pending</option>
+                            <option>In Progress</option>
+                            <option>Resolved</option>
+                          </select>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
 
-          {activePage === 'Staff Management' && user.role === 'Admin' && (
-            <section>
-              <h1>Staff Management</h1>
-              <p className="description">Create staff accounts and monitor workload.</p>
+          {/* STAFF MANAGEMENT */}
 
-              <div className="section">
-                <h2>Add New Staff</h2>
-
-                <form className="complaint-form" onSubmit={handleStaffSubmit}>
-                  <label>Staff Name</label>
-                  <input
-                    required
-                    value={staffForm.name}
-                    onChange={e => setStaffForm({ ...staffForm, name: e.target.value })}
-                  />
-
-                  <label>Email</label>
-                  <input
-                    required
-                    type="email"
-                    value={staffForm.email}
-                    onChange={e => setStaffForm({ ...staffForm, email: e.target.value })}
-                  />
-
-                  <label>Password</label>
-                  <input
-                    required
-                    type="password"
-                    value={staffForm.password}
-                    onChange={e => setStaffForm({ ...staffForm, password: e.target.value })}
-                  />
-
-                  <label>Department</label>
-                  <input
-                    value={staffForm.department}
-                    onChange={e => setStaffForm({ ...staffForm, department: e.target.value })}
-                    placeholder="IT Support / Maintenance"
-                  />
-
-                  <button className="submit-btn" disabled={loading}>
-                    Create Staff
-                  </button>
-                </form>
+          {activePage === 'Staff Management' && (
+            <div className="content-card">
+              <div className="section-heading">
+                <div>
+                  <h2>Staff Management</h2>
+                  <p>Manage campus staff members.</p>
+                </div>
               </div>
 
-              <div className="section">
-                <h2>Staff Members</h2>
-
-                {staffMembers.map(staff => (
-                  <div className="complaint-item" key={staff.id}>
-                    <h3>{staff.name}</h3>
-                    <p>Email: {staff.email}</p>
-                    <p>Department: {staff.department || 'Not specified'}</p>
-                    <p>Assigned Complaints: {staff.assigned_complaints}</p>
+              <form onSubmit={addStaff}>
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label>Staff Name</label>
+                    <input
+                      value={staffForm.name}
+                      onChange={(e) =>
+                        setStaffForm({
+                          ...staffForm,
+                          name: e.target.value
+                        })
+                      }
+                      placeholder="Enter staff name"
+                      required
+                    />
                   </div>
-                ))}
-              </div>
 
-              <div className="section">
-                <h2>Staff Workload</h2>
-
-                {workload.map(item => (
-                  <div className="complaint-item" key={item.id}>
-                    <h3>{item.name}</h3>
-                    <p>Department: {item.department}</p>
-                    <p>Total Assigned: {item.assigned_complaints}</p>
-                    <p>Pending: {item.pending || 0}</p>
-                    <p>In Progress: {item.in_progress || 0}</p>
-                    <p>Resolved: {item.resolved || 0}</p>
+                  <div className="form-group">
+                    <label>Email</label>
+                    <input
+                      type="email"
+                      value={staffForm.email}
+                      onChange={(e) =>
+                        setStaffForm({
+                          ...staffForm,
+                          email: e.target.value
+                        })
+                      }
+                      placeholder="Enter email"
+                      required
+                    />
                   </div>
-                ))}
+
+                  <div className="form-group">
+                    <label>Password</label>
+                    <input
+                      type="password"
+                      value={staffForm.password}
+                      onChange={(e) =>
+                        setStaffForm({
+                          ...staffForm,
+                          password: e.target.value
+                        })
+                      }
+                      placeholder="Create password"
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Department</label>
+                    <input
+                      value={staffForm.department}
+                      onChange={(e) =>
+                        setStaffForm({
+                          ...staffForm,
+                          department: e.target.value
+                        })
+                      }
+                      placeholder="e.g. IT Department"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <button
+                  className="primary-btn"
+                  type="submit"
+                  disabled={loading}
+                >
+                  Add Staff Member
+                </button>
+              </form>
+
+              <div className="section-heading">
+                <h2>Staff Directory</h2>
               </div>
-            </section>
+
+              {staffMembers.length === 0 ? (
+                <div className="empty-state">
+                  <h3>No staff members found</h3>
+                </div>
+              ) : (
+                <div className="complaint-list">
+                  {staffMembers.map((staff) => (
+                    <div className="complaint-row" key={staff.id}>
+                      <div>
+                        <strong>{staff.name}</strong>
+                        <p>{staff.email}</p>
+                        <small>{staff.department}</small>
+                      </div>
+
+                      <button
+                        className="secondary-btn"
+                        onClick={() => deleteStaff(staff.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {workload.length > 0 && (
+                <div className="content-card">
+                  <h2>Staff Workload</h2>
+                  {workload.map((item, index) => (
+                    <div className="complaint-row" key={index}>
+                      <strong>
+                        {item.name || item.staff_name || 'Staff'}
+                      </strong>
+                      <span>
+                        {item.total || item.complaints || 0} complaints
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
+
+          {/* ANALYTICS */}
 
           {activePage === 'Analytics' && (
-            <section>
-              <h1>Analytics</h1>
-              <p className="description">Complaint statistics and category analysis.</p>
+            <div className="content-card">
+              <h2>Campus Analytics</h2>
+              <p>Complaint statistics and performance overview.</p>
               <Analytics complaints={complaints} />
-            </section>
+            </div>
           )}
+
+          {/* FEEDBACK */}
 
           {activePage === 'Feedback' && (
-            <section>
-              <h1>Feedback Management</h1>
-              <p className="description">View submitted feedback and ratings.</p>
+            <div className="content-card">
+              <h2>Student Feedback</h2>
+              <p>Share your experience with campus services.</p>
 
-              {feedbackList.length === 0
-                ? <div className="section"><p>No feedback available yet.</p></div>
-                : feedbackList.map(item => (
-                  <div className="complaint-item" key={item.id}>
-                    <h3>{item.complaint_title}</h3>
-                    <p>Student: {item.student_name || 'You'}</p>
-                    <p>Email: {item.student_email || 'Not available'}</p>
-                    <p>Rating: {item.rating}/5</p>
-                    <p>Comment: {item.comment || 'No comment'}</p>
-                    <p>Submitted: {item.created_at}</p>
-                  </div>
-                ))}
-            </section>
+              <form onSubmit={submitFeedback}>
+                <div className="form-group">
+                  <label>Rating</label>
+                  <select
+                    value={feedbackForm.rating}
+                    onChange={(e) =>
+                      setFeedbackForm({
+                        ...feedbackForm,
+                        rating: Number(e.target.value)
+                      })
+                    }
+                  >
+                    <option value="5">5 - Excellent</option>
+                    <option value="4">4 - Very Good</option>
+                    <option value="3">3 - Good</option>
+                    <option value="2">2 - Average</option>
+                    <option value="1">1 - Needs Improvement</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Your Feedback</label>
+                  <textarea
+                    rows="4"
+                    value={feedbackForm.comment}
+                    onChange={(e) =>
+                      setFeedbackForm({
+                        ...feedbackForm,
+                        comment: e.target.value
+                      })
+                    }
+                    placeholder="Write your feedback..."
+                    required
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="primary-btn"
+                  disabled={loading}
+                >
+                  Submit Feedback
+                </button>
+              </form>
+
+              {user.role === 'Admin' && (
+                <div className="content-card">
+                  <h3>Received Feedback</h3>
+
+                  {feedbackList.length === 0 ? (
+                    <p>No feedback received yet.</p>
+                  ) : (
+                    feedbackList.map((item, index) => (
+                      <div className="complaint-row" key={item.id || index}>
+                        <div>
+                          <strong>
+                            Rating: {item.rating || 'N/A'} / 5
+                          </strong>
+                          <p>{item.comment || item.message}</p>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
           )}
+
+          {/* LOST AND FOUND */}
+
+          {activePage === 'Lost & Found' && <LostFound />}
+
+          {/* CAMPUS EVENTS */}
+
+          {activePage === 'Campus Events' && <CampusEvents />}
+
+          {/* RESOURCE BOOKING */}
+
+          {activePage === 'Resource Booking' && <ResourceBooking />}
+
+          {/* STUDENT SUGGESTIONS */}
+
+          {activePage === 'Student Suggestions' && <StudentSuggestions />}
+
+          {/* GREEN CAMPUS */}
+
+          {activePage === 'Green Campus' && <GreenCampus />}
+
+          {/* CAMPUS MAP */}
+
+          {activePage === 'Campus Map' && <CampusMap />}
+
+          {/* QR REPORTING */}
+
+          {activePage === 'QR Reporting' && <QRReporting />}
+
+          {/* AI CAMPUS ASSISTANT */}
+
+          {activePage === 'AI Assistant' && <AICampusAssistant />}
+
+          {/* PREDICTIVE MAINTENANCE */}
+
+          {activePage === 'Predictive Maintenance' && (
+            <PredictiveMaintenance />
+          )}
+
+          {/* HELP AND SUPPORT */}
+
+          {activePage === 'Help & Support' && <HelpSupport />}
+
+          {/* SETTINGS */}
 
           {activePage === 'Settings' && (
-            <section className="section">
-              <h1>Settings</h1>
-              <p className="description">Change your account password.</p>
+            <div className="content-card">
+              <h2>Account Settings</h2>
+              <p>Manage your PULSEGRID account.</p>
 
-              <form className="complaint-form" onSubmit={changePassword}>
-                <label>Current Password</label>
-                <input
-                  type="password"
-                  required
-                  value={passwordForm.old_password}
-                  onChange={e => setPasswordForm({
-                    ...passwordForm,
-                    old_password: e.target.value
-                  })}
-                />
+              <div className="settings-profile">
+                <div className="user-avatar large">
+                  {(user.name || 'U').charAt(0).toUpperCase()}
+                </div>
 
-                <label>New Password</label>
-                <input
-                  type="password"
-                  required
-                  minLength="6"
-                  value={passwordForm.new_password}
-                  onChange={e => setPasswordForm({
-                    ...passwordForm,
-                    new_password: e.target.value
-                  })}
-                />
-
-                <button className="submit-btn">Update Password</button>
-              </form>
-            </section>
-          )}
-
-          {historyComplaint && (
-            <div className="section">
-              <div className="complaint-heading">
-                <h2>Complaint #{historyComplaint} - Status History</h2>
-                <button
-                  className="secondary-btn"
-                  onClick={() => {
-                    setHistoryComplaint(null)
-                    setHistory([])
-                  }}
-                >
-                  Close History
-                </button>
+                <div>
+                  <h3>{user.name}</h3>
+                  <p>{user.email}</p>
+                  <span>{user.role}</span>
+                </div>
               </div>
 
-              {history.map(item => (
-                <div className="complaint-item history-entry" key={item.id}>
-                  <h3>{item.new_status || item.status}</h3>
-                  <p>Previous Status: {item.old_status || 'Initial Status'}</p>
-                  <p>Updated At: {item.changed_at}</p>
-                  <p>Updated By: {item.changed_by_name || 'System'}</p>
+              <div className="section-heading">
+                <h3>Change Password</h3>
+              </div>
+
+              <form onSubmit={changePassword}>
+                <div className="form-group">
+                  <label>Current Password</label>
+                  <input
+                    type="password"
+                    value={passwordForm.old_password}
+                    onChange={(e) =>
+                      setPasswordForm({
+                        ...passwordForm,
+                        old_password: e.target.value
+                      })
+                    }
+                    required
+                  />
                 </div>
-              ))}
-            </div>
-          )}
 
-          {selectedFeedbackComplaint && (
-            <div className="section">
-              <h2>Submit Feedback</h2>
-              <form className="complaint-form" onSubmit={submitFeedback}>
-                <label>Rating</label>
-                <select
-                  value={feedbackForm.rating}
-                  onChange={e => setFeedbackForm({
-                    ...feedbackForm,
-                    rating: Number(e.target.value)
-                  })}
-                >
-                  <option value={5}>5 - Excellent</option>
-                  <option value={4}>4 - Very Good</option>
-                  <option value={3}>3 - Good</option>
-                  <option value={2}>2 - Fair</option>
-                  <option value={1}>1 - Poor</option>
-                </select>
+                <div className="form-group">
+                  <label>New Password</label>
+                  <input
+                    type="password"
+                    minLength="6"
+                    value={passwordForm.new_password}
+                    onChange={(e) =>
+                      setPasswordForm({
+                        ...passwordForm,
+                        new_password: e.target.value
+                      })
+                    }
+                    required
+                  />
+                </div>
 
-                <label>Comment</label>
-                <textarea
-                  rows="4"
-                  value={feedbackForm.comment}
-                  onChange={e => setFeedbackForm({
-                    ...feedbackForm,
-                    comment: e.target.value
-                  })}
-                  placeholder="Share your feedback"
-                />
-
-                <button className="submit-btn">Submit Feedback</button>
                 <button
-                  type="button"
-                  className="secondary-btn"
-                  onClick={() => setSelectedFeedbackComplaint(null)}
+                  type="submit"
+                  className="primary-btn"
+                  disabled={loading}
                 >
-                  Cancel
+                  Update Password
                 </button>
               </form>
+
+              <div className="section-heading">
+                <h3>Account Actions</h3>
+              </div>
+
+              <button
+                className="secondary-btn"
+                onClick={logout}
+              >
+                Logout from PULSEGRID
+              </button>
             </div>
           )}
-        </div>
+
+          {/* COMPLAINT HISTORY POPUP */}
+
+          {historyComplaint && (
+            <div className="modal-overlay">
+              <div className="modal-card">
+                <div className="section-heading">
+                  <div>
+                    <h2>Complaint History</h2>
+                    <p>{historyComplaint.title}</p>
+                  </div>
+
+                  <button
+                    className="secondary-btn"
+                    onClick={() => {
+                      setHistoryComplaint(null)
+                      setHistory([])
+                    }}
+                  >
+                    Close
+                  </button>
+                </div>
+
+                {history.length === 0 ? (
+                  <p>No history available.</p>
+                ) : (
+                  history.map((item, index) => (
+                    <div className="complaint-row" key={item.id || index}>
+                      <div>
+                        <strong>
+                          {item.status || item.action || 'Update'}
+                        </strong>
+                        <p>
+                          {item.description || item.message || ''}
+                        </p>
+                        <small>
+                          {item.created_at || item.timestamp || ''}
+                        </small>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+        </section>
+
+        <footer className="app-footer">
+          <p>
+            © 2026 PULSEGRID | Intelligent Campus Operations Platform
+          </p>
+        </footer>
+
       </main>
     </div>
   )
 }
 
 export default App
-
